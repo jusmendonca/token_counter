@@ -1,0 +1,11 @@
+# Hostinger Apache .htaccess — redireciona tudo para o app Flask via Passenger
+PassengerEnabled On
+PassengerAppRoot /home/u123456789/domains/seudominio.com/public_html
+PassengerBaseURI /
+PassengerPython /home/u123456789/virtualenv/public_html/3.11/bin/python3
+
+# Bloqueia acesso direto a arquivos sensíveis
+<FilesMatch "^(app\.py|passenger_wsgi\.py|requirements\.txt)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
