@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contador de Tokens</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: #94a3b8;
+      margin-top: 0.4rem;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 1rem;
+      padding: 2rem;
+      width: 100%;
+      max-width: 700px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 0.6rem 1rem;
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: #3b82f6;
+      border-color: #3b82f6;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      margin-bottom: 0.4rem;
+      font-weight: 500;
+    }
+
+    textarea {
+      width: 100%;
+      height: 180px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      color: #e2e8f0;
+      padding: 0.75rem;
+      font-size: 0.9rem;
+      resize: vertical;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus { outline: none; border-color: #3b82f6; }
+
+    .drop-zone {
+      border: 2px dashed #334155;
+      border-radius: 0.75rem;
+      padding: 2.5rem 1rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: #3b82f6;
+      background: rgba(59,130,246,0.05);
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .drop-zone .icon { font-size: 2.5rem; }
+    .drop-zone .drop-title { font-size: 1rem; color: #cbd5e1; margin-top: 0.5rem; }
+    .drop-zone .drop-sub { font-size: 0.8rem; color: #64748b; margin-top: 0.25rem; }
+    .drop-zone .file-chosen { color: #60a5fa; font-size: 0.9rem; margin-top: 0.5rem; font-weight: 500; }
+
+    select {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='%2394a3b8' viewBox='0 0 20 20'%3E%3Cpath d='M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 1.25rem;
+    }
+
+    select:focus { outline: none; border-color: #3b82f6; }
+
+    .form-group { margin-top: 1.25rem; }
+
+    .btn-count {
+      margin-top: 1.5rem;
+      width: 100%;
+      padding: 0.75rem;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      border: none;
+      border-radius: 0.6rem;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn-count:hover { opacity: 0.9; }
+    .btn-count:active { transform: scale(0.98); }
+    .btn-count:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .result {
+      margin-top: 1.5rem;
+      display: none;
+    }
+
+    .result.visible { display: block; }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    .result-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 0.6rem;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .result-item.highlight {
+      border-color: #3b82f6;
+      background: rgba(59,130,246,0.08);
+    }
+
+    .result-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #60a5fa;
+    }
+
+    .result-label {
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: 0.25rem;
+    }
+
+    .result-meta {
+      margin-top: 0.75rem;
+      font-size: 0.8rem;
+      color: #64748b;
+      text-align: center;
+    }
+
+    .error-msg {
+      margin-top: 1rem;
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 0.5rem;
+      padding: 0.75rem 1rem;
+      color: #f87171;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .error-msg.visible { display: block; }
+
+    .spinner {
+      display: inline-block;
+      width: 1rem;
+      height: 1rem;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 0.4rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    footer {
+      margin-top: 2.5rem;
+      color: #475569;
+      font-size: 0.8rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🔢 Contador de Tokens</h1>
+  <p>Conte tokens de textos ou arquivos usando os encoders da OpenAI</p>
+</header>
+
+<div class="card">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="text">✏️ Texto</button>
+    <button class="tab-btn" data-tab="file">📄 Arquivo</button>
+  </div>
+
+  <form id="counter-form">
+
+    <!-- TEXT TAB -->
+    <div class="tab-panel active" id="tab-text">
+      <label for="text-input">Cole ou digite o texto abaixo</label>
+      <textarea id="text-input" name="text" placeholder="Digite ou cole o texto aqui..."></textarea>
+    </div>
+
+    <!-- FILE TAB -->
+    <div class="tab-panel" id="tab-file">
+      <label>Envie um arquivo (.txt, .md, .json, .pdf)</label>
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" name="file" id="file-input" accept=".txt,.md,.json,.pdf" />
+        <div class="icon">📂</div>
+        <div class="drop-title">Arraste um arquivo ou clique para selecionar</div>
+        <div class="drop-sub">Suporta .txt, .md, .json e .pdf — até 10 MB</div>
+        <div class="file-chosen" id="file-chosen"></div>
+      </div>
+    </div>
+
+    <!-- MODEL SELECT -->
+    <div class="form-group">
+      <label for="model-select">Modelo de tokenização</label>
+      <select id="model-select" name="model">
+        {% for m in models %}
+        <option value="{{ m }}" {% if m == 'gpt-3.5-turbo' %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <button type="submit" class="btn-count" id="submit-btn">Contar Tokens</button>
+  </form>
+
+  <div class="error-msg" id="error-msg"></div>
+
+  <div class="result" id="result">
+    <div class="result-grid">
+      <div class="result-item highlight">
+        <div class="result-value" id="res-tokens">—</div>
+        <div class="result-label">Tokens</div>
+      </div>
+      <div class="result-item">
+        <div class="result-value" id="res-chars">—</div>
+        <div class="result-label">Caracteres</div>
+      </div>
+    </div>
+    <div class="result-meta" id="res-meta"></div>
+  </div>
+</div>
+
+<footer>Powered by <strong>tiktoken</strong> + Flask &mdash; Hospedado no Hostinger</footer>
+
+<script>
+  const tabs = document.querySelectorAll('.tab-btn');
+  const panels = document.querySelectorAll('.tab-panel');
+  let activeTab = 'text';
+
+  tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      tabs.forEach(b => b.classList.remove('active'));
+      panels.forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + activeTab).classList.add('active');
+    });
+  });
+
+  // Drag & drop styling
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+  const fileChosen = document.getElementById('file-chosen');
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    if (e.dataTransfer.files.length) {
+      fileInput.files = e.dataTransfer.files;
+      fileChosen.textContent = e.dataTransfer.files[0].name;
+    }
+  });
+  fileInput.addEventListener('change', () => {
+    fileChosen.textContent = fileInput.files.length ? fileInput.files[0].name : '';
+  });
+
+  // Form submit
+  const form = document.getElementById('counter-form');
+  const submitBtn = document.getElementById('submit-btn');
+  const errorMsg = document.getElementById('error-msg');
+  const resultDiv = document.getElementById('result');
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    errorMsg.classList.remove('visible');
+    resultDiv.classList.remove('visible');
+
+    const formData = new FormData();
+    const model = document.getElementById('model-select').value;
+    formData.append('model', model);
+
+    if (activeTab === 'text') {
+      const text = document.getElementById('text-input').value.trim();
+      if (!text) { showError('Por favor, insira algum texto.'); return; }
+      formData.append('text', text);
+    } else {
+      if (!fileInput.files.length) { showError('Por favor, selecione um arquivo.'); return; }
+      formData.append('file', fileInput.files[0]);
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner"></span>Contando...';
+
+    try {
+      const res = await fetch('/count', { method: 'POST', body: formData });
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        showError(data.error || 'Erro ao processar.');
+        return;
+      }
+
+      document.getElementById('res-tokens').textContent = data.tokens.toLocaleString('pt-BR');
+      document.getElementById('res-chars').textContent = data.characters.toLocaleString('pt-BR');
+      let meta = `Modelo: ${data.model}`;
+      if (data.filename) meta += ` &bull; Arquivo: ${data.filename} (${data.file_type.toUpperCase()})`;
+      if (data.warning) meta += ` &bull; ⚠️ ${data.warning}`;
+      document.getElementById('res-meta').innerHTML = meta;
+      resultDiv.classList.add('visible');
+    } catch (err) {
+      showError('Erro de conexão. Tente novamente.');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = 'Contar Tokens';
+    }
+  });
+
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorMsg.classList.add('visible');
+  }
+</script>
+</body>
+</html>
